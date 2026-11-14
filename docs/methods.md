@@ -87,54 +87,33 @@ auditable in a way a heuristic is not.
 
 An optional zero-lag (filtfilt) low-pass Butterworth filter is included within the workflow, defaulting to a fourth-order filter at 50 Hz (Harry et al., 2022). When filtering is enabled, the signal is filtered once, and BW and SD are computed from the *filtered* signal, so the BW ± SD threshold and the data it is applied to are consistent (`pipeline.py`). Filtering changes the quiet-standing SD (and therefore the onset threshold), so its position relative to the weighing window cannot be left implicit. When no filter is used, this issue is not relevant.
 
-Two measured consequences, encoded in `tests/test_filtering.py`:
-- **Noise attenuation is real but partial**: a fourth-order 50 Hz filter
-  at 1 kHz leaves ~33% of white-noise amplitude (the sub-cutoff power
-  fraction). Filtering reduces the onset SD; it does not sanitise noise.
-- **Edge distortion exists and decays**: filtfilt's edge handling is an
-  explicit config choice (`FilterSpec.edge_mode`: `'pad'` odd extension,
-  default, or `'mirror'` even extension). On a trace that is not steady
-  at the file edge, distortion reached ~6 N on the first samples and
-  decayed to the noise floor within ~60 ms. This matters because onset
-  detection and the refined take-off threshold both operate near edges.
+Filtering has two practical consequences for the analysis. First, it reduces the quiet standing SD and therefore changes the onset threshold, but does not eliminate signal noise. Second, zero-lag filtering can introduce edge effects near the beginning and end of the recording. These behavious are explicitly tested (`tests/test_filtering.py`).
 
 ## 4. Movement onset (`processing/onset.py`)
 
-The BW ± 5 SD search is bounded by the shape of the force-time curve
-itself, so the propulsion phase and the landing spike can never be
-mistaken for onset:
-1. **Coarse take-off** brackets the jump: the first sample below
-   `takeoff_coarse_n` (10 N) after the weighing window.
-2. The **peak force** between the end of the weighing window and the
-   coarse take-off bounds the jump (it falls in the propulsion phase).
-3. The **minimum force** between the weighing window and the peak
-   bounds the BW ± `sd_multiplier` × SD search window.
+Movement onset is identified in three stages. The plausible onset region is first bounded using the force-time curve, an initial onset is identified using a body-weight threshold, and this point is then refined according to the selected onset method.
 
-Within [weighing end, dip minimum], the initial onset is the **first sample
-beyond** the BW ± 5 SD threshold (Owen et al., 2014). The direction of departure is recorded (`rising` / `declining`): a countermovement normally leaves BW downward first, but a **pre-movement rise**, triggered by the athlete shifting weight before the countermovement, is a legitimate `rising` onset found inside the bounded window and is why the threshold is BW ± 5 SD and not BW − 5 SD alone. If the onset threshold is never crossed, the workflow raises `OnsetError` rather than latching onto the later propulsion rise or silently falling back to the sample nearest the dip minimum. Where this happens, the analyst should decide whether to re-weigh or place the onset manually.
+**Bounding the onset search**
+The onset search is restricted to the portion of the force-time curve in which movement can plausibly begin. Three landmarks are used:
+- Coarse take-off is the first sample below `takeoff_coarse_n` (10 N) after the weighing window and provides an upper bound for the jump.
+- Peak force is identified between the end of the weighing window and coarse take-off. This peak occurs during propulsion and prevents the later force-time curve from being considered during onset detection.
+- Minimum force is identified between the weighing window and peak force and defines the end of the onset search interval.
 
-**Manual onset placement.** When detection raises `OnsetError`, the
-inspector offers three paths: place the onset manually (click-to-place,
-same interaction as the weighing window), re-weigh, or discard. A manual
-onset is logged as the raw click time (`onset_start_s`, schema v2),
-recorded with `onset_method = "manual"`, and marked with a warning on
-the result and the verification figure; a replayed decision reproduces
-the trial exactly. A manual onset does not survive a re-weigh — new BW
-and SD thresholds make the placement stale, so re-weighing clears it.
+The BW threshold is therefore searched only between the end of the weighing window and this force mininmum. This prevents the subsequent propulsion phase or landing from being mistaken for movement onset.
 
-The true onset is then refined by one of two methods (config
-`onset_method`):
+**Initial onset detection**
+Within the bounded search interval, the initial onset is the **first sample
+beyond** the BW ± 5 SD threshold (Owen et al., 2014). Both sides of the BW threshold are considered. A typical countermovement departs from BW in a downward direction, but a pre-movement rise may produce a legitimate upward departure before the force subsequently falls. The direction of this initial departure is therefore recorded as rising or declining rather than assuming that onset must occur below BW.
 
-- **`backtrack_ms`** (default): step back a fixed
-  `onset_backtrack_s` (100 ms) from the initial onset.
-- **`search_last_bw`** (Street et al., 2001): backward search from the
-  BW ± 5 SD point to the last instance where the force-time curve crosses
-  through BW. **Not yet implemented**; the pipeline raises `NotImplementedError`
-   rather than guessing.
+If the onset threshold is not crossed within the bounded interval, detection fails with `OnsetError`. The pipeline does not substitute the force minimum or search later portions of the force-time curve for an alternative onset. The trial instead requires analyst intervention, as described in Section 9.
 
-Whichever is used is recorded per trial in the output
-(`onset_method` column), which also enables a sensitivity comparison of
-the two as a standalone methodological check.
+**Onset refinement**
+The initial BW ± 5 SD threshold crossing is refined according to `onset_method`:
+
+- **`backtrack_ms`**: onset is placed  `onset_backtrack_s` before the initial onset (100 ms by default).
+- **`search_last_bw`**: working backwards from the initial threshold crossing, onset is placed at the final crossing of BW (Street et al., 2001). This method is not yet implemented; selecting it currently raises `NotImplementedError`.
+
+The onset method use for each trial is recorded in the exported results, allowing the analysis method to be identified and alternative onset methods to be compared.
 
 ## 5. Integration (`processing/integration.py`)
 
