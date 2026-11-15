@@ -25,7 +25,7 @@ class Trial:
 
 @dataclass(frozen=True)
 class WeighingInfo:
-    """Body weight statistics from the analyst-specified quiet-standing window.
+    """Bodyweight statistics from the analyst-specified quiet-standing window.
 
     start_time_s is the sample time nearest the analyst's raw decision
     (the clicked weighing-window start), never a derived onset value, so a

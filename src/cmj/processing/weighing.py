@@ -1,4 +1,4 @@
-"""Body weight and SD from an analyst-specified quiet-standing window."""
+"""Bodyweight and SD from an analyst-specified quiet-standing window."""
 from __future__ import annotations
 
 import numpy as np
