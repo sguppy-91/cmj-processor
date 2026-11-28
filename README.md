@@ -86,11 +86,6 @@ Investigator Grant.
 ## Development
 This software was developed with assistance from the GLM 5.3 large language model (Z.ai, China; hosted by Mistral AI, France).
 
-AI assistance was used for software design discussion, code generation and 
-refactoring, test development, documentation, and debugging. The analytical 
-methods, methodological decisions, project requirements, and overall software 
-architecture were specified and reviewed by the project author. AI-generated code 
-was reviewed, tested, and revised as part of the development process.
+AI assistance was used for software design discussion, code generation and refactoring, test development, documentation, and debugging. The analytical methods, methodological decisions, project requirements, and overall software architecture were specified and reviewed by the project author. AI-generated code was reviewed, tested, and revised as part of the development process.
 
-The author remains responsible for the scientific methods implemented by the 
-software and for the correctness and interpretation of the outputs.
+I retain responsibility for the scientific methods implemented within the software and the correctness of their implementation.
