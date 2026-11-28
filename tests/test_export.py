@@ -1,4 +1,4 @@
-"""Export tests: schema-v1 rows, append behaviour, and round-trips."""
+"""Export tests: schema-v3 rows, append behaviour, and round-trips."""
 import pandas as pd
 import pytest
 

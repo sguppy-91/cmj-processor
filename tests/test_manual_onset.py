@@ -2,7 +2,7 @@
 
 When the bounded BW +/- 5 SD search raises OnsetError, the analyst places
 the onset by clicking; the manual time is logged in the Decision and the
-results CSV (schema v2, onset_start_s), and replaying a logged row
+results CSV (schema v3, onset_start_s), and replaying a logged row
 reproduces the trial exactly. The gradual fixture dips to 798 N with a
 5 SD threshold near 796.5 N, so detection must fail and the manual path
 must succeed on the same trace.

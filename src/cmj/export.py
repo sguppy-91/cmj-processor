@@ -1,6 +1,6 @@
 """Results export: one long/wide CSV row per analysed trial.
 
-Schema v2. The row logs the analyst's decision (raw weighing-window click
+Schema v3. The row logs the analyst's decision (raw weighing-window click
 time, manual onset click time when placed, adjusted flag, boundary
 overrides) alongside the metrics so any session can replay the exact
 analysis. Metric names are provisional; renaming to manuscript
@@ -17,7 +17,7 @@ from .app.decisions import Decision
 from .errors import ExportError
 from .model import AnalysisResult
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 COLUMNS = [
     "schema_version",
@@ -38,7 +38,12 @@ COLUMNS = [
     "mass_kg",
     "jump_height_m",
     "total_movement_time_s",
+    "braking_time_s",
+    "propulsive_time_s",
     "mean_braking_force_n",
+    "mean_propulsive_force_n",
+    "peak_braking_force_n",
+    "peak_propulsive_force_n",
     "eccentric_displacement_m",
     "warnings",
 ]
@@ -85,7 +90,12 @@ def result_row(
         "mass_kg": result.metrics["mass_kg"],
         "jump_height_m": result.metrics["jump_height_m"],
         "total_movement_time_s": result.metrics["total_movement_time_s"],
+        "braking_time_s": result.metrics["braking_time_s"],
+        "propulsive_time_s": result.metrics["propulsive_time_s"],
         "mean_braking_force_n": result.metrics["mean_braking_force_n"],
+        "mean_propulsive_force_n": result.metrics["mean_propulsive_force_n"],
+        "peak_braking_force_n": result.metrics["peak_braking_force_n"],
+        "peak_propulsive_force_n": result.metrics["peak_propulsive_force_n"],
         "eccentric_displacement_m": result.metrics["eccentric_displacement_m"],
         "warnings": "; ".join(result.warnings),
     }

@@ -119,7 +119,9 @@ Jump metrics are calculated from the force-time signal, integrated centre-of-mas
 
 - Jump height is calculated from take-off velocity and COM displacement at take-off as v²/(2g) + COM displacement (Chiu & Daehlin, 2020).
 - Total movement time is calculated from movement onset to take-off.
-- Mean braking force is the mean net vertical force during the braking phase.
+- Braking time and propulsive time are the durations of the braking and propulsive phases, bounded by minimum COM velocity, the first positive-velocity sample, and take-off.
+- Mean braking force and mean propulsive force are the mean net vertical force during the braking and propulsive phases.
+- Peak braking force and peak propulsive force are the maximum net vertical force during the braking and propulsive phases.
 - Eccentric displacement is the change in COM displacement from movement onset to the end of the braking phase.
 
 Body mass is calculated separately from the weighing window as described in Section 2 and is included with the exported results.
