@@ -9,8 +9,6 @@ with the export-schema step.
 
 from __future__ import annotations
 
-import numpy as np
-
 from ..config import CMJConfig
 from ..model import Kinematics, TakeoffInfo, WeighingInfo
 
