@@ -85,7 +85,7 @@ The analytical procedures implemented in this software were informed by the foll
 The development of this software was supported by a NSCA Foundation Young
 Investigator Grant.
 
-## Development
+## Development and Generative AI Use Disclosure
 
 I use generative AI during the development of this software, specifically Z.ai's GLM 5 model family (hosted by Mistral AI, France) and Mistral AI's Large 4. These tools are used for iterative planning, code generation and refinement, test development, debugging, and documentation. I specify the analytical methods, make the methodological decisions, and design the overall software architecture. AI-generated code is critically reviewed, tested, and revised before incorporation into the analysis workflow. 
 
