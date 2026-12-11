@@ -1,5 +1,7 @@
 # cmj-processor
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25086796.svg)](https://doi.org/10.5281/zenodo.25086796)
+
 Plate-agnostic countermovement jump (CMJ) force-time analysis.
 
 Processes force-time curves from multiple force plate systems (Hawkin

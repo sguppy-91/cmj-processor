@@ -11,6 +11,7 @@ repository-code: 'https://github.com/sguppy-91/cmj-processor'
 license: MIT
 version: 1.1.1
 date-released: '2026-12-11'
+doi: 10.5281/zenodo.25086796
 references:
   - type: article
     title: >-
