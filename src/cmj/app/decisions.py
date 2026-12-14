@@ -17,17 +17,9 @@ from ..config import CMJConfig
 from ..model import AnalysisResult, Trial
 from ..pipeline import run_pipeline
 from ..processing import metrics as metrics_mod
+from ..processing.phases import phase_boundary_names
 
 Action = Literal["accept", "adjust", "discard"]
-
-
-def phase_boundary_names(phase_method: str) -> tuple[str, ...]:
-    """Boundary names, in phase order, for a phase-identification method."""
-    if phase_method == "harry":
-        return ("unloading_end", "yielding_end", "braking_end")
-    if phase_method == "mcmahon":
-        return ("unweighting_end", "braking_end")
-    raise ValueError(f"Unknown phase method {phase_method!r}")
 
 
 def overridable_boundaries(phase_method: str) -> tuple[str, ...]:

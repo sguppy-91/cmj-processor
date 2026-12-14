@@ -24,6 +24,15 @@ from ..config import PhaseMethod
 from ..errors import PhaseError
 
 
+def phase_boundary_names(phase_method: PhaseMethod) -> tuple[str, ...]:
+    """Boundary names, in phase order, for a phase-identification method."""
+    if phase_method == "harry":
+        return ("unloading_end", "yielding_end", "braking_end")
+    if phase_method == "mcmahon":
+        return ("unweighting_end", "braking_end")
+    raise ValueError(f"Unknown phase method {phase_method!r}")
+
+
 def find_phase_boundaries(
     fz: np.ndarray,
     velocity: np.ndarray,
