@@ -67,3 +67,38 @@ def find_phase_boundaries(
         }
 
     raise ValueError(f"Unknown phase method {phase_method!r}")
+
+
+def phase_spans(
+    phase_method: PhaseMethod,
+    boundaries: dict[str, int],
+    takeoff_idx: int,
+) -> list[tuple[str, int, int]]:
+    """Ordered (name, start, end) phase intervals for a method.
+
+    Intervals are half-open ([start, end)), slice-ready, contiguous
+    from onset (local index 0) to take-off, and named with each
+    method's own terminology: harry's final phase is the concentric
+    phase. Translating span names to metric keys (e.g. concentric ->
+    propulsive) is a metrics concern and lives in metrics.py.
+    """
+    if phase_method == "mcmahon":
+        end_unweighting = boundaries["unweighting_end"]
+        end_braking = boundaries["braking_end"]
+        return [
+            ("unweighting", 0, end_unweighting),
+            ("braking", end_unweighting, end_braking),
+            ("propulsive", end_braking, takeoff_idx),
+        ]
+    if phase_method == "harry":
+        end_unloading = boundaries["unloading_end"]
+        end_yielding = boundaries["yielding_end"]
+        end_braking = boundaries["braking_end"]
+        return [
+            ("unloading", 0, end_unloading),
+            ("yielding", end_unloading, end_yielding),
+            ("braking", end_yielding, end_braking),
+            ("concentric", end_braking, takeoff_idx),
+        ]
+    raise ValueError(f"Unknown phase method {phase_method!r}")
+

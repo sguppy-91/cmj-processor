@@ -9,7 +9,7 @@ import pytest
 
 from cmj.config import CMJConfig
 from cmj.errors import PhaseError, TakeoffError
-from cmj.processing.phases import find_phase_boundaries
+from cmj.processing.phases import find_phase_boundaries, phase_spans
 from cmj.processing.takeoff import coarse_takeoff, detect_takeoff, find_landing
 
 FS = 1000.0
@@ -95,6 +95,53 @@ class TestHarryPhaseBoundaries:
             find_phase_boundaries(
                 make_synthetic_force(), v, coarse, phase_method="bogus"
             )
+
+
+class TestPhaseSpans:
+    """phase_spans turns a method's boundary dict into its ordered,
+    half-open phase intervals, named with each method's own
+    terminology (harry's final phase is the concentric phase)."""
+
+    def test_mcmahon_spans(self):
+        v, coarse = make_synthetic_velocity()
+        boundaries = find_phase_boundaries(make_synthetic_force(), v, coarse)
+        assert phase_spans("mcmahon", boundaries, coarse) == [
+            ("unweighting", 0, 149),
+            ("braking", 149, 301),
+            ("propulsive", 301, 600),
+        ]
+
+    def test_harry_spans(self):
+        v, coarse = make_synthetic_velocity()
+        boundaries = find_phase_boundaries(
+            make_synthetic_force(), v, coarse, phase_method="harry"
+        )
+        assert phase_spans("harry", boundaries, coarse) == [
+            ("unloading", 0, 100),
+            ("yielding", 100, 149),
+            ("braking", 149, 301),
+            ("concentric", 301, 600),
+        ]
+
+    @pytest.mark.parametrize("phase_method", ["mcmahon", "harry"])
+    def test_spans_are_contiguous_and_ordered(self, phase_method):
+        """Every span starts where the previous one ended, the first
+        starts at onset (local index 0), and the last ends at
+        take-off."""
+        v, coarse = make_synthetic_velocity()
+        boundaries = find_phase_boundaries(
+            make_synthetic_force(), v, coarse, phase_method=phase_method
+        )
+        spans = phase_spans(phase_method, boundaries, coarse)
+        assert spans[0][1] == 0
+        assert spans[-1][2] == coarse
+        for (_, start, end), (_, next_start, _) in zip(spans, spans[1:]):
+            assert end == next_start
+            assert start <= end
+
+    def test_unknown_method_raises(self):
+        with pytest.raises(ValueError, match="Unknown phase method"):
+            phase_spans("bogus", {"unweighting_end": 149, "braking_end": 301}, 600)
 
 
 def make_takeoff_trace(
