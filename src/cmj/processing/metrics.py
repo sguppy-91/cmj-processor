@@ -1,16 +1,24 @@
 """Jump metrics.
 
 Jump height from take-off velocity plus COM displacement at take-off
-(Chiu & Daehlin, 2020); the remaining metrics are the braking- and
-propulsive-phase net forces (mean and peak), phase durations, and
-eccentric displacement. Renaming to manuscript terminology happens
-with the export-schema step.
+(Chiu & Daehlin, 2020). Every other metric comes from the phase spans
+the active identification method defines (phases.phase_spans): each
+phase reports its duration plus mean and peak net force. Renaming to
+manuscript terminology happens with the export-schema step.
 """
 
 from __future__ import annotations
 
 from ..config import CMJConfig
 from ..model import Kinematics, TakeoffInfo, WeighingInfo
+from .phases import phase_spans
+
+# Span names follow each method's own terminology; metric keys stay
+# method-independent so the shared metrics compare across methods and
+# the export schema stays stable. Harry's concentric phase is reported
+# as the propulsive phase until the metric-terminology open item
+# (methods.md) is resolved.
+_METRIC_KEY = {"concentric": "propulsive"}
 
 
 def compute_metrics(
@@ -23,39 +31,36 @@ def compute_metrics(
     v_takeoff = kinematics.velocity[takeoff.idx]
     s_takeoff = kinematics.displacement[takeoff.idx]
 
-    # The braking interval starts at minimum COM velocity under both
-    # taxonomies: unweighting_end (mcmahon) and yielding_end (harry)
-    # are the same instant.
-    braking_start = (
-        boundaries["yielding_end"]
-        if "yielding_end" in boundaries
-        else boundaries["unweighting_end"]
-    )
+    spans = phase_spans(config.phase_method, boundaries, takeoff.idx)
 
-    return {
+    # The eccentric (downward) portion of the jump is every span before
+    # the final one, so eccentric displacement runs from onset to the
+    # start of the propulsive/concentric span - braking_end under both
+    # methods, now derived from the phase structure rather than by
+    # boundary key name.
+    eccentric_end = spans[-1][1]
+
+    metrics: dict[str, float] = {
         "mass_kg": weighing.mass_kg,
         "jump_height_m": float((v_takeoff**2) / (2 * config.gravity) + s_takeoff),
-        "mean_braking_force_n": float(
-            kinematics.net_force[braking_start : boundaries["braking_end"]].mean()
-        ),
-        "mean_propulsive_force_n": float(
-            kinematics.net_force[boundaries["braking_end"] : takeoff.idx].mean()
-        ),
-        "peak_braking_force_n": float(
-            kinematics.net_force[braking_start : boundaries["braking_end"]].max()
-        ),
-        "peak_propulsive_force_n": float(
-            kinematics.net_force[boundaries["braking_end"] : takeoff.idx].max()
-        ),
         "total_movement_time_s": float(kinematics.t[takeoff.idx] - kinematics.t[0]),
         "eccentric_displacement_m": float(
-            kinematics.displacement[boundaries["braking_end"]]
-            - kinematics.displacement[0]
-        ),
-        "braking_time_s": float(
-            kinematics.t[boundaries["braking_end"]] - kinematics.t[braking_start]
-        ),
-        "propulsive_time_s": float(
-            kinematics.t[takeoff.idx] - kinematics.t[boundaries["braking_end"]]
+            kinematics.displacement[eccentric_end] - kinematics.displacement[0]
         ),
     }
+
+    for name, start, end in spans:
+        key = _METRIC_KEY.get(name, name)
+        metrics[f"{key}_time_s"] = float(kinematics.t[end] - kinematics.t[start])
+        if start == end:
+            # Boundary overrides can collapse adjacent boundaries onto
+            # the same sample; report the phase as absent (NaN) rather
+            # than letting numpy warn on empty-slice statistics.
+            metrics[f"mean_{key}_force_n"] = float("nan")
+            metrics[f"peak_{key}_force_n"] = float("nan")
+        else:
+            segment = kinematics.net_force[start:end]
+            metrics[f"mean_{key}_force_n"] = float(segment.mean())
+            metrics[f"peak_{key}_force_n"] = float(segment.max())
+
+    return metrics

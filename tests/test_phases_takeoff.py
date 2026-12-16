@@ -309,4 +309,37 @@ class TestHarryPipelineIntegration:
     def test_metrics_match_mcmahon_on_shared_instants(
         self, synth_result, harry_result
     ):
-        assert harry_result.metrics == synth_result.metrics
+        """The metrics both methods share - everything except the
+        method-specific early-phase measures - are identical, while
+        each method gains its own early-phase metrics."""
+        shared = (
+            "mass_kg",
+            "jump_height_m",
+            "total_movement_time_s",
+            "eccentric_displacement_m",
+            "braking_time_s",
+            "propulsive_time_s",
+            "mean_braking_force_n",
+            "mean_propulsive_force_n",
+            "peak_braking_force_n",
+            "peak_propulsive_force_n",
+        )
+        for key in shared:
+            assert harry_result.metrics[key] == synth_result.metrics[key]
+
+        # Method-specific metrics: mcmahon measures its unweighting
+        # phase, harry its unloading and yielding phases; neither
+        # leaks into the other method's metrics.
+        assert set(synth_result.metrics) - set(shared) == {
+            "unweighting_time_s",
+            "mean_unweighting_force_n",
+            "peak_unweighting_force_n",
+        }
+        assert set(harry_result.metrics) - set(shared) == {
+            "unloading_time_s",
+            "mean_unloading_force_n",
+            "peak_unloading_force_n",
+            "yielding_time_s",
+            "mean_yielding_force_n",
+            "peak_yielding_force_n",
+        }
